@@ -1,6 +1,5 @@
 type Generation = { message?: { response_metadata?: unknown }; [key: string]: unknown };
 
-/** The parts of the LangChain adapter (or the RunnableBinding around it) that we touch. */
 type Wrappable = {
 	_generate?: (...args: unknown[]) => Promise<{ generations: Generation[] }>;
 	bindTools?: (...args: unknown[]) => unknown;
@@ -15,16 +14,6 @@ function generatingTarget(candidate: Wrappable): Wrappable | undefined {
 	return undefined;
 }
 
-/**
- * n8n's tracing keeps only `text` and `generationInfo` from each generation, so
- * `providerMetadata` - which the adapter puts on the message - never reaches the
- * log panel. Copy it onto `generationInfo` so the request/response echo and the
- * token usage show up in the UI and in saved execution data.
- *
- * `bindTools` returns a fresh adapter on each call; on n8n 2.x it comes back
- * wrapped in a RunnableBinding (`newAdapter.withConfig(...)`) that has no
- * `_generate` of its own, so the adapter inside it (`.bound`) is the one to wrap.
- */
 export function exposeMetadataInLogPanel<T extends object>(adapter: T): T {
 	const candidate = adapter as Wrappable;
 	const target = generatingTarget(candidate);
